@@ -208,8 +208,6 @@ definitions:
         - name:
             primary: true
             width: 150
-        - additional_info:
-            width: 250
     x-gdpr-mode: both
     properties:
       name:
