@@ -129,6 +129,26 @@ x-nav-groups:
     order: 50
     icon: Widgets
 
+# Signed-in top page (Issue #1517): the sections it shows, in order. This is also what a
+# schema without `x-home` gets. A record section can narrow its entities (`entities: [...]`)
+# and set the default page size (`limit`, 1-50) and, for `recent` / `my_decisions`, the
+# default period (`days`, 1-365). See docs/knowledge/home-page.md.
+x-home:
+  sections:
+    - type: profile
+    - type: approval_inbox
+      limit: 10
+    - type: assigned
+      limit: 10
+    - type: my_submissions
+      limit: 10
+    - type: my_decisions
+      limit: 10
+      days: 14
+    - type: recent
+      limit: 10
+      days: 14
+
 # x-state-machines (Issue #696, Stage 1 PR1): top-level pointer
 # map, `{model}.{field}: path/to.mmd`. goods_receipt.status was
 # previously retargeted away (to goods_receipt_line.status only)
@@ -257,10 +277,8 @@ definitions:
         - image_id
         - password
         - mfa_enabled
-    x-relationships:
-      roles:
-        type: many-to-many
-        target: role
+    # The user's roles and organizations are shown on the top page (`x-home` profile section,
+    # Issue #1517), not here; administrators edit a user's roles on the `user` pages.
     # x-self-only (cmd_631): `setting` is a proxy view of the acting
     # user's OWN `user` row — id === creator_id always holds for every
     # real account, so creator_id is exactly the right unconditional
@@ -273,23 +291,15 @@ definitions:
     x-self-only:
       admin_bypass: true
     x-view-of: user
-    # app-generator 7.0.0 (Issue #1157): the API key is server-managed.
-    # user.api_key_hash / api_key_issued_at exist only in prisma/schema.prisma
-    # (like mfa_secret), so no form, REST body, import or export can read or
-    # set them. This panel issues a key through a Server Action and shows it once.
+    # API keys are server-managed: api_key rows exist only in prisma/schema.prisma (like
+    # mfa_secret), so no form, REST body, import or export can read or set them. This panel
+    # lists the user's keys and issues, limits and revokes them through Server Actions; a new
+    # key is shown once (docs/knowledge/api-key-scope.md).
     x-custom-components:
       - name: ApiKeyPanel
         path: "@/components/setting/ApiKeyPanel"
         target:
           - view
-    required:
-      - roles
-    properties:
-      roles:
-        type: array
-        x-outputType: list
-        items:
-          $ref: "#/definitions/role"
 
   role:
     x-nav:
@@ -695,8 +705,17 @@ definitions:
         default: utc
       group_by_field:
         minLength: 1
-      filter_field: {}
-      filter_value: {}
+      # Prisma Json (`@default("[]")`): the widget's filter conditions, edited by components/dashboard/widgets.tsx
+      # with the entity list's filter panel and checked on save (lib/dashboard/widgets-validation.ts). Issue #907.
+      filter_conditions: {}
+      # Native enum `DashboardWidgetAggregate`: count records (default) or sum value_field, a number or Decimal
+      # column of the data source (lib/dashboard/catalog.ts value_fields). Issue #1473.
+      aggregate:
+        enum:
+          - count
+          - sum
+        default: count
+      value_field: {}
       order:
         default: 0
   dashboard:

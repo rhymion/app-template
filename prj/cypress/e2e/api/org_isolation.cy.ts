@@ -99,6 +99,7 @@ describe('API: org-membership isolation (cmd_452)', () => {
   });
 
   it('ORG-ISO-3: detail DELETE — non-member gets 404, record survives (GAP-1 fix)', () => {
+    // security-cell: entity=resource operation=delete case=cross_org
     cy.task<any[]>('db:populateResource', 1).then(([r1]) => {
       createNonMemberApiUser().then((userBKey) => {
         cy.request({
@@ -120,6 +121,7 @@ describe('API: org-membership isolation (cmd_452)', () => {
   });
 
   it('ORG-ISO-4: session delete (removeResource) — non-member replay leaves R1 intact (GAP-3 fix)', () => {
+    // security-cell: entity=resource operation=action_delete case=cross_org
     cy.task<any[]>('db:populateResource', 1).then(([r1]) => {
       let captured: { headers: Record<string, string>; body: string } | null = null;
       cy.intercept('POST', '**/en/resource', (req) => {

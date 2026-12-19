@@ -78,6 +78,7 @@ describe('API: CSV import organization isolation (cmd_611/612)', () => {
   });
 
   it('乙 (resource, required org, MOST IMPORTANT): importing a row naming a DIFFERENT organization is rejected with a row number, not silently attached', () => {
+    // security-cell: entity=resource operation=import case=cross_org
     cy.task<any>('db:createCrossOrgScenario', { entityName: 'resource' }).then((scenario) => {
       // orgB is deliberately NOT enrolled for the acting test user (the
       // "foreign" org) -- fetch its name via the organization CRUD route,
