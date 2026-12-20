@@ -1,0 +1,37 @@
+# This app's own exemptions for app-generator's `npm run check:handwritten-routes`.
+# prj:sync copies this file next to the check, which reads it in addition to the
+# generator's list. Every entry needs a `reason` and an `expires` date; after that
+# date the check fails until the entry is reviewed and renewed, or the code fixed.
+# See app-generator/docs/knowledge/multi-tenancy-and-permissions.md.
+
+exemptions:
+  - path: app/api/webhooks/stripe/route.ts
+    skip: [permission, rate-limit]
+    reason: Stripe is the caller; the verified stripe-signature over the raw body is the credential. Throttling would drop payment events.
+    expires: 2027-06-30
+
+direct_writes:
+  - path: app/api/sales_order/[id]/actions/moveReservation/route.ts
+    reason: Ledger rows and the inventory cache (reserved_quantity) in one Serializable transaction; the route checks sales_order.update on the record first.
+    expires: 2027-06-30
+  - path: lib/goods_receipt_line/service_after_approve.ts
+    reason: Approval hook writing the receive ledger row and the inventory cache in the approval transaction; the approve route checks the approver.
+    expires: 2027-06-30
+  - path: lib/inventory_adjustment/service_after_approve.ts
+    reason: Generated ledger stub (x-ledger-source), unmodified; writes the ledger and the inventory cache in the approval transaction.
+    expires: 2027-06-30
+  - path: lib/inventory_movement/service_after_approve.ts
+    reason: Generated ledger stub (x-ledger-source), unmodified; writes both ledger rows and inventory caches in the approval transaction.
+    expires: 2027-06-30
+  - path: lib/sales_order_line/service_after_approve.ts
+    reason: Approval hook writing the ship ledger rows and the inventory cache in the approval transaction; the approve route checks the approver.
+    expires: 2027-06-30
+  - path: lib/sales_order_line/service_after_reject.ts
+    reason: Rejection hook releasing the reservation (cancel ledger rows and the inventory cache) in the reject transaction; the reject route checks the approver.
+    expires: 2027-06-30
+  - path: lib/location/invalidate_location.ts
+    reason: x-invalidate handler; both generated callers check location.delete on the record before calling it. Not a server action.
+    expires: 2027-06-30
+  - path: lib/shift_template/copy-shifts.ts
+    reason: Bulk copy of templates to shifts, gated by shift_template.create and the write rate limit. It does not check shift.create; review whether it should.
+    expires: 2027-06-30
